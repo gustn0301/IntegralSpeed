@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integral Speed</title>
+    <!-- 커스텀 SVG Favicon (적분 기호 + 스피드 번개) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M36 12c-4.5 0-6.5 3.5-7.5 11l-3 22c-.8 5.5-2.2 7-4.5 7-1.5 0-2.5-.8-2.5-2 0-1.1.9-2 2-2 .8 0 1.4.4 1.7 1 .4-1.2.8-3.4 1.3-7l3-22c1.2-8.5 4.2-12 9.5-12 2.2 0 3.5 1.1 3.5 2.5 0 1.2-.9 2.1-2.1 2.1-.9 0-1.6-.5-1.9-1.2-.2.4-.3.9-.5 1.6z' fill='%23ffffff'/%3E%3Cpolygon points='44,24 35,38 42,38 39,52 51,35 43,35' fill='%23facc15'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        math: ['"Times New Roman"', 'Times', 'Georgia', 'serif']
+                    },
+                    animation: {
+                        'pop': 'pop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'shake': 'shake 0.35s ease-in-out',
+                        'radar': 'radar 2s infinite ease-out'
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.85)', opacity: '0.4' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '20%, 60%': { transform: 'translateX(-7px)' },
+                            '40%, 80%': { transform: 'translateX(7px)' }
+                        },
+                        radar: {
+                            '0%': { transform: 'scale(0.95)', opacity: '0.7' },
+                            '100%': { transform: 'scale(1.45)', opacity: '0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .math-expr {
+            font-family: 'Times New Roman', Times, 'Noto Sans KR', serif;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            line-height: 1.4;
+        }
+        .math-var { font-style: italic; padding: 0 1px; }
+        .math-sup { font-size: 0.65em; vertical-align: super; line-height: 0; margin-left: 1px; font-style: normal; }
+        .integral-wrap { display: inline-flex; align-items: center; margin: 0 6px; vertical-align: middle; }
+        .integral-sym { font-size: 2.35em; line-height: 0.9; font-family: 'Times New Roman', serif; transform: scaleY(1.15); display: inline-block; }
+        .integral-limits { display: inline-flex; flex-direction: column; justify-content: space-between; height: 2.4em; font-size: 0.52em; line-height: 1; margin-left: 2px; text-align: left; font-family: 'Inter', sans-serif; font-weight: 700; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 select-none">
+
+    <!-- 상단 헤더 -->
+    <header class="w-full max-w-5xl mx-auto px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="confirmReturnLobby()">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white flex items-center justify-center font-math text-2xl font-bold shadow-md shadow-indigo-500/30">
+                &int;
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-black text-lg sm:text-xl tracking-tight leading-none">Integral Speed</h1>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        1:1 ONLINE
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">2022 개정 미적분I · 정수 정답 실시간 대결</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="toggleTheme()" title="테마 전환"
+                class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm">
+                <span id="themeIcon">☀️</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-5 flex flex-col justify-between">
+
+        <!-- ======================================================================
+             1. 로비 & 매칭 화면 (Lobby Screen)
+             ====================================================================== -->
+        <section id="lobbyScreen" class="flex-1 flex flex-col justify-between py-2 animate-pop">
+            <!-- 상단 타이틀 및 닉네임 설정 -->
+            <div class="text-center space-y-3 mt-2">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950/90 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    <span>⚡ 10라운드 실시간 적분 배틀</span>
+                    <span>·</span>
+                    <span>모든 정답 100% 정수</span>
+                </div>
+                <h2 class="text-3xl sm:text-5xl font-black tracking-tight">
+                    Integral <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-cyan-400">Speed</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
+                    상대보다 빠르게 정확한 정적분·부정적분 값을 계산하세요. 먼저 제출하면 상대에게 <strong>3초 카운트다운</strong>이 부여됩니다!
+                </p>
+
+                <!-- 닉네임 입력 바 -->
+                <div class="max-w-xs mx-auto pt-2">
+                    <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 shadow-sm">
+                        <span class="text-xs font-bold text-slate-400 mr-2">닉네임</span>
+                        <input type="text" id="nicknameInput" maxlength="12" placeholder="닉네임 입력"
+                            onchange="saveNickname()"
+                            class="flex-1 bg-transparent font-bold text-sm focus:outline-none text-slate-800 dark:text-slate-100" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 중앙 대결 규칙 요약 카드 -->
+            <div class="my-6 bg-white dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-lg">
+                <h3 class="text-xs font-black uppercase tracking-wider text-slate-400 mb-3 text-center">🏆 1:1 배틀 채점 규칙 (총 10라운드)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+                        <span>⏱️ 선제출 후 상대 <strong>3초 초과 미제출</strong></span>
+                        <span class="font-black text-rose-500">미제출자 -10점</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+                        <span>⚡ 둘 다 정답 시 <strong>선제출자</strong></span>
+                        <span class="font-black text-indigo-500">+5 + 스피드 2점</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+                        <span>🛡️ 선제출 오답 & <strong>후제출 정답</strong></span>
+                        <span class="font-black text-emerald-500">+5 + 평정심 5점</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+                        <span>👑 선제출 정답 & <strong>후제출 오답</strong></span>
+                        <span class="font-black text-amber-500">+5 + 독점 5점</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between sm:col-span-2">
+                        <span>💥 둘 다 오답일 경우</span>
+                        <span class="font-black text-rose-500">양쪽 모두 -5점 감점</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 중앙: 매칭 시작 / 매칭 취소 버튼 & 레이팅 점수 표시 -->
+            <div class="flex flex-col items-center justify-center pb-4 space-y-3">
+                <!-- 대기 상태 표시 (매칭 중일 때만 노출) -->
+                <div id="matchingStatusBox" class="hidden flex flex-col items-center space-y-2 mb-1">
+                    <div class="relative flex items-center justify-center w-12 h-12">
+                        <span class="absolute w-full h-full rounded-full bg-indigo-500/30 animate-radar"></span>
+                        <span class="relative w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">🔍</span>
+                    </div>
+                    <p id="matchingText" class="text-sm font-bold text-indigo-500 animate-pulse">상대 플레이어를 찾는 중... (0초)</p>
+                </div>
+
+                <!-- 중앙 하단 메인 액션 버튼 -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md">
+                    <button id="startMatchBtn" type="button" onclick="startMatchmaking()"
+                        class="w-full py-4 px-8 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-black text-lg sm:text-xl shadow-xl shadow-indigo-600/30 transform active:scale-95 transition flex items-center justify-center gap-2.5">
+                        <span>⚔️ 1:1 매칭 시작</span>
+                    </button>
+
+                    <button id="cancelMatchBtn" type="button" onclick="cancelMatchmaking()"
+                        class="hidden w-full py-4 px-8 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-lg shadow-xl shadow-rose-600/25 transform active:scale-95 transition flex items-center justify-center gap-2">
+                        <span>✖ 매칭 취소</span>
+                    </button>
+                </div>
+
+                <!-- 매칭 대기 중 즉시 연습/테스트용 AI 스파링 버튼 -->
+                <button id="aiSparringBtn" type="button" onclick="startAiPracticeMatch()"
+                    class="hidden text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-indigo-500 underline underline-offset-4 transition">
+                    상대가 없나요? AI 스파링 봇과 즉시 1:1 대결하기 →
+                </button>
+
+                <!-- 매칭 시작 버튼 바로 밑 현재 레이팅 점수 표시 (음수 불가) -->
+                <div class="pt-1 flex items-center gap-2 px-5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="text-xs font-bold text-slate-400 uppercase">MY RATING</span>
+                    <span class="text-slate-300 dark:text-slate-700">|</span>
+                    <span id="lobbyRatingDisplay" class="font-mono text-lg font-black text-indigo-600 dark:text-indigo-400">100</span>
+                    <span class="text-xs font-bold text-slate-500">RP</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             2. 매칭 성사 3-2-1 카운트다운 오버레이 (Countdown Screen)
+             ====================================================================== -->
+        <section id="countdownScreen" class="hidden flex-1 flex flex-col items-center justify-center text-center space-y-6 animate-pop">
+            <div class="px-4 py-1.5 rounded-full bg-emerald-500/15 text-emerald-500 font-black text-sm border border-emerald-500/30">
+                ⚡ 매칭 성사! 대결이 곧 시작됩니다
+            </div>
+
+            <!-- VS 매치업 카드 -->
+            <div class="w-full max-w-lg grid grid-cols-3 items-center gap-2 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl">
+                <div class="text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-600 text-white font-black text-xl flex items-center justify-center mb-2">ME</div>
+                    <div id="cdMyName" class="font-black text-sm sm:text-base truncate">나</div>
+                    <div id="cdMyRating" class="text-xs font-mono font-bold text-indigo-500">100 RP</div>
+                </div>
+
+                <div class="font-black text-2xl sm:text-3xl text-slate-300 dark:text-slate-700 italic">VS</div>
+
+                <div class="text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-600 text-white font-black text-xl flex items-center justify-center mb-2">OP</div>
+                    <div id="cdOppName" class="font-black text-sm sm:text-base truncate">상대방</div>
+                    <div id="cdOppRating" class="text-xs font-mono font-bold text-rose-500">100 RP</div>
+                </div>
+            </div>
+
+            <!-- 3, 2, 1 대형 숫자 -->
+            <div class="py-4">
+                <div id="countdownNumber" class="font-mono text-7xl sm:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-indigo-500 to-cyan-400">
+                    3
+                </div>
+                <p class="text-xs text-slate-400 font-bold mt-2">총 10라운드 · 정수 정답 입력 준비!</p>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             3. 1:1 실시간 배틀 플레이 화면 (Battle Screen)
+             ====================================================================== -->
+        <section id="battleScreen" class="hidden space-y-3">
+            <!-- 상단 스코어보드 & 라운드 표시 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-md">
+                <div class="grid grid-cols-3 items-center gap-2">
+                    <!-- 나 (ME) -->
+                    <div class="flex flex-col items-start">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black">ME</span>
+                            <span id="hudMyName" class="font-bold text-xs sm:text-sm truncate max-w-[90px] sm:max-w-[130px]">나</span>
+                        </div>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="hudMyScore" class="font-mono text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">0</span>
+                            <span class="text-xs font-bold text-slate-400">점</span>
+                        </div>
+                        <span id="hudMyStatus" class="text-[11px] font-bold text-slate-400 mt-0.5">풀이 중...</span>
+                    </div>
+
+                    <!-- 중앙 라운드 및 3초 카운트다운 경고 -->
+                    <div class="text-center flex flex-col items-center justify-center">
+                        <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono text-xs sm:text-sm font-black">
+                            ROUND <span id="hudRound" class="text-indigo-500">1</span> / 10
+                        </span>
+                        <div id="urgentTimerBox" class="hidden mt-1.5 px-2.5 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-500 font-mono text-xs sm:text-sm font-black animate-pulse">
+                            ⏱️ <span id="urgentTimerVal">3.0</span>s
+                        </div>
+                    </div>
+
+                    <!-- 상대방 (OPP) -->
+                    <div class="flex flex-col items-end">
+                        <div class="flex items-center gap-1.5">
+                            <span id="hudOppName" class="font-bold text-xs sm:text-sm truncate max-w-[90px] sm:max-w-[130px]">상대방</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">OPP</span>
+                        </div>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="hudOppScore" class="font-mono text-2xl sm:text-3xl font-black text-rose-500">0</span>
+                            <span class="text-xs font-bold text-slate-400">점</span>
+                        </div>
+                        <span id="hudOppStatus" class="text-[11px] font-bold text-slate-400 mt-0.5">풀이 중...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 문제 출제 & 입력 카드 -->
+            <div id="problemCard" class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-7 border-2 border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <span id="problemCategoryBadge" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        정적분 계산
+                    </span>
+                    <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md">
+                        정답: 정수
+                    </span>
+                </div>
+
+                <!-- 수식 영역 -->
+                <div class="min-h-[115px] sm:min-h-[135px] flex items-center justify-center px-3 py-4 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800">
+                    <div id="mathQuestionContainer" class="text-2xl sm:text-3xl md:text-4xl text-center"></div>
+                </div>
+
+                <!-- 안내 및 상태 배너 -->
+                <div id="roundInstruction" class="h-7 flex items-center justify-center text-xs font-bold text-slate-400 my-2">
+                    정답 여부와 상관없이 즉시 제출할 수 있습니다 (Enter)
+                </div>
+
+                <!-- 답안 제출 폼 -->
+                <form id="answerForm" onsubmit="submitPlayerAnswer(event)" class="space-y-4">
+                    <div id="inputArea" class="flex flex-wrap items-center justify-center gap-2"></div>
+
+                    <div class="flex justify-center pt-1">
+                        <button id="submitBtn" type="submit"
+                            class="w-full max-w-xs py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-400 dark:disabled:bg-slate-700 text-white font-black text-base shadow-lg shadow-indigo-600/25 active:scale-95 transition">
+                            답안 제출하기 (Enter)
+                        </button>
+                    </div>
+                </form>
+
+                <!-- 라운드 결과 오버레이 (양측 제출 완료 또는 3초 타임아웃 시 표시) -->
+                <div id="roundResultOverlay" class="hidden absolute inset-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center z-20 animate-pop">
+                    <span id="rrBadge" class="px-3 py-1 rounded-full text-xs font-black bg-indigo-600 text-white mb-2">
+                        ROUND 1 결과
+                    </span>
+                    <h3 id="rrHeadline" class="text-xl sm:text-2xl font-black mb-1">선제출 정답! (+7점)</h3>
+                    <p id="rrSubtext" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4">
+                        정답: <strong id="rrCorrectAns" class="font-mono text-indigo-500">0</strong>
+                    </p>
+
+                    <div class="w-full max-w-md grid grid-cols-2 gap-3 mb-4">
+                        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <div class="text-[11px] font-bold text-slate-400">내 제출 / 획득 점수</div>
+                            <div id="rrMyDetail" class="font-mono font-black text-sm sm:text-base mt-1 text-indigo-500">+7점</div>
+                            <div id="rrMyReason" class="text-[11px] text-slate-500 mt-0.5">정답(+5) + 스피드(+2)</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <div class="text-[11px] font-bold text-slate-400">상대 제출 / 획득 점수</div>
+                            <div id="rrOppDetail" class="font-mono font-black text-sm sm:text-base mt-1 text-rose-500">0점</div>
+                            <div id="rrOppReason" class="text-[11px] text-slate-500 mt-0.5">후제출 정답 (0점)</div>
+                        </div>
+                    </div>
+
+                    <div class="text-xs font-bold text-slate-400 animate-pulse">잠시 후 다음 라운드로 이동합니다...</div>
+                </div>
+            </div>
+
+            <!-- 정수 전용 빠른 입력 키패드 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-2.5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="grid grid-cols-6 sm:grid-cols-12 gap-1.5 text-center font-mono font-bold text-base">
+                    <button type="button" onclick="keypadInput('1')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">1</button>
+                    <button type="button" onclick="keypadInput('2')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">2</button>
+                    <button type="button" onclick="keypadInput('3')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">3</button>
+                    <button type="button" onclick="keypadInput('4')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">4</button>
+                    <button type="button" onclick="keypadInput('5')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">5</button>
+                    <button type="button" onclick="keypadInput('6')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">6</button>
+                    <button type="button" onclick="keypadInput('7')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">7</button>
+                    <button type="button" onclick="keypadInput('8')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">8</button>
+                    <button type="button" onclick="keypadInput('9')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">9</button>
+                    <button type="button" onclick="keypadInput('0')" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 active:scale-95 transition">0</button>
+                    <button type="button" onclick="keypadInput('-')" class="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 hover:bg-amber-200 active:scale-95 transition">-</button>
+                    <button type="button" onclick="keypadBackspace()" class="p-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 hover:bg-rose-200 active:scale-95 transition">⌫</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             4. 최종 승패 및 레이팅 변동 결과 화면 (Final Result Screen)
+             ====================================================================== -->
+        <section id="resultScreen" class="hidden space-y-5 animate-pop">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6">
+                <div>
+                    <span id="finalOutcomeBadge" class="inline-block px-4 py-1.5 rounded-full text-sm font-black bg-indigo-600 text-white shadow">
+                        🏆 VICTORY · 승리!
+                    </span>
+                    <h2 id="finalOutcomeTitle" class="text-3xl sm:text-4xl font-black mt-3">10라운드 대결 종료</h2>
+                </div>
+
+                <!-- 양측 최종 점수 및 레이팅 변화 카드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 내 결과 & 레이팅 변화 -->
+                    <div class="p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border-2 border-indigo-500/50 space-y-2">
+                        <div class="text-xs font-black text-indigo-500 uppercase">MY RESULT (나)</div>
+                        <div id="finMyName" class="font-bold text-base">나</div>
+                        <div class="font-mono text-3xl font-black"><span id="finMyScore">0</span><span class="text-sm font-bold ml-1">점</span></div>
+                        <div class="pt-2 border-t border-indigo-200/50 dark:border-indigo-800/50 flex items-center justify-center gap-2 text-sm font-mono font-bold">
+                            <span class="text-slate-400">레이팅:</span>
+                            <span id="finMyOldRating">100</span>
+                            <span>→</span>
+                            <span id="finMyNewRating" class="text-indigo-600 dark:text-indigo-400 text-base">110</span>
+                            <span id="finMyDelta" class="px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-500">+10</span>
+                        </div>
+                    </div>
+
+                    <!-- 상대 결과 & 레이팅 변화 -->
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <div class="text-xs font-black text-rose-500 uppercase">OPPONENT (상대방)</div>
+                        <div id="finOppName" class="font-bold text-base">상대방</div>
+                        <div class="font-mono text-3xl font-black"><span id="finOppScore">0</span><span class="text-sm font-bold ml-1">점</span></div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center gap-2 text-sm font-mono font-bold">
+                            <span class="text-slate-400">레이팅:</span>
+                            <span id="finOppOldRating">100</span>
+                            <span>→</span>
+                            <span id="finOppNewRating" class="text-rose-500 text-base">90</span>
+                            <span id="finOppDelta" class="px-2 py-0.5 rounded text-xs bg-rose-500/20 text-rose-500">-10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 로비 복귀 버튼 -->
+                <div class="pt-2">
+                    <button type="button" onclick="returnToLobby()"
+                        class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-base shadow-lg shadow-indigo-600/30 transition">
+                        🏠 로비로 돌아가기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 10라운드 복습 노트 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-md space-y-3">
+                <h3 class="font-black text-base">📝 라운드별 상세 기록 & 빠른 계산 팁</h3>
+                <div id="matchReviewList" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* ==========================================================================
+           1. 전역 설정 및 유저 프로필 (LocalStorage + Google Sheets 동기화)
+           ========================================================================== */
+        const TOTAL_ROUNDS = 10;
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxyhNTTW6HDg7xPqSVNotzaB28zsVjsT0I3Fu2GG9G1UjJJ-utQU2d91NyehqTk8mUugw/exec';
+
+        function getOrCreateUserId() {
+            let uid = localStorage.getItem('is_user_id');
+            if (!uid) {
+                uid = 'USER_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7).toUpperCase();
+                localStorage.setItem('is_user_id', uid);
+            }
+            return uid;
+        }
+
+        let userProfile = {
+            userId: getOrCreateUserId(),
+            nickname: localStorage.getItem('is_nickname') || '미적분러_' + Math.floor(100 + Math.random() * 900),
+            rating: Math.max(0, Number(localStorage.getItem('is_rating')) || 100)
+        };
+
+        // 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('nicknameInput').value = userProfile.nickname;
+            updateRatingUI();
+            if (GAS_WEB_APP_URL) {
+                syncUserWithServer();
+            }
+        });
+
+        function updateRatingUI() {
+            userProfile.rating = Math.max(0, Math.round(userProfile.rating));
+            localStorage.setItem('is_rating', userProfile.rating);
+            document.getElementById('lobbyRatingDisplay').textContent = userProfile.rating;
+        }
+
+        function saveNickname() {
+            const val = document.getElementById('nicknameInput').value.trim();
+            if (val) {
+                userProfile.nickname = val;
+                localStorage.setItem('is_nickname', val);
+                if (GAS_WEB_APP_URL) syncUserWithServer();
+            }
+        }
+
+        async function apiCall(payload) {
+            if (!GAS_WEB_APP_URL) return { ok: false, offline: true };
+            try {
+                const res = await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                return await res.json();
+            } catch (e) {
+                return { ok: false, error: e.toString() };
+            }
+        }
+
+        async function syncUserWithServer() {
+            const res = await apiCall({
+                action: 'syncUser',
+                userId: userProfile.userId,
+                nickname: userProfile.nickname
+            });
+            if (res.ok && res.user) {
+                userProfile.rating = Math.max(0, Number(res.user.rating) || 0);
+                updateRatingUI();
+            }
+        }
+
+        /* ==========================================================================
+           2. 효과음 & 테마 전환
+           ========================================================================== */
+        const soundEnabled = true;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'tick') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now); osc.stop(now + 0.12);
+                } else if (type === 'start') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(880, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now); osc.stop(now + 0.25);
+                } else if (type === 'submit') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(783.99, now + 0.06);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.start(now); osc.stop(now + 0.18);
+                } else if (type === 'win') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.3);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    osc.start(now); osc.stop(now + 0.55);
+                }
+            } catch (e) {}
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        }
+
+        /* ==========================================================================
+           3. 시드(Seed) 기반 100% 정수 정답 문제 생성기 (2022 개정 미적분I)
+           - 두 플레이어가 동일한 시드를 공유하여 1~10라운드 같은 문제를 풀도록 설계
+           ========================================================================== */
+        function createSeededRandom(seed) {
+            let s = seed % 2147483647;
+            if (s <= 0) s += 2147483646;
+            return function() {
+                s = (s * 16807) % 2147483647;
+                return (s - 1) / 2147483646;
+            };
+        }
+
+        function formatPolyHTML(terms) {
+            let html = '';
+            let isFirst = true;
+            for (const t of terms) {
+                if (t.coeff === 0) continue;
+                const absC = Math.abs(t.coeff);
+                const sign = t.coeff < 0 ? (isFirst ? '-' : ' &minus; ') : (isFirst ? '' : ' + ');
+                const coeffStr = (t.power === 0 || absC !== 1) ? `${absC}` : '';
+                const varStr = t.power === 0 ? '' : (t.power === 1 ? `<span class="math-var">x</span>` : `<span class="math-var">x</span><span class="math-sup">${t.power}</span>`);
+                html += `${sign}${coeffStr}${varStr}`;
+                isFirst = false;
+            }
+            return html || '0';
+        }
+
+        function renderIntegralHTML(lower, upper, bodyHTML) {
+            if (lower === null && upper === null) {
+                return `<span class="math-expr"><span class="integral-wrap"><span class="integral-sym">&int;</span></span><span>(${bodyHTML})</span><span class="ml-1.5"><span class="math-var">dx</span></span></span>`;
+            }
+            return `<span class="math-expr"><span class="integral-wrap"><span class="integral-sym">&int;</span><span class="integral-limits"><span>${upper}</span><span>${lower}</span></span></span><span>(${bodyHTML})</span><span class="ml-1.5"><span class="math-var">dx</span></span></span>`;
+        }
+
+        function generateMatchQuestions(seed) {
+            const rng = createSeededRandom(seed);
+            const rInt = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
+            const rNonZero = (min, max) => { let v = 0; while (v === 0) v = rInt(min, max); return v; };
+
+            const questions = [];
+
+            for (let i = 0; i < TOTAL_ROUNDS; i++) {
+                // 10라운드 동안 다양한 22개정 미적분I 유형이 골고루 출제 (모두 정수 정답)
+                const kind = i % 5;
+
+                if (kind === 0) {
+                    // [유형 1] 다항함수의 부정적분 (모든 계수가 100% 정수로 떨어지도록 출제)
+                    const deg = rInt(2, 3);
+                    const terms = [];
+                    const powers = [];
+                    const expectedInts = [];
+
+                    for (let p = deg; p >= 0; p--) {
+                        const ansCoeff = (p === deg) ? rNonZero(-4, 4) : rInt(-5, 5);
+                        const origCoeff = ansCoeff * (p + 1); // 적분하면 정확히 ansCoeff 정수가 됨
+                        terms.push({ coeff: origCoeff, power: p });
+                        powers.push(p + 1);
+                        expectedInts.push(ansCoeff);
+                    }
+
+                    const ansStr = powers.map((pow, idx) => {
+                        const c = expectedInts[idx];
+                        if (c === 0) return '';
+                        const cStr = c === 1 ? '' : (c === -1 ? '-' : c);
+                        return `${cStr}x${pow > 1 ? '^' + pow : ''}`;
+                    }).filter(Boolean).join(' + ').replace(/\+ -/g, '- ') + ' + C';
+
+                    questions.push({
+                        type: 'indefinite',
+                        categoryLabel: '다항함수의 부정적분',
+                        questionHTML: renderIntegralHTML(null, null, formatPolyHTML(terms)),
+                        powers,
+                        expectedInts,
+                        answerDisplay: ansStr,
+                        tip: '각 항의 계수를 (차수+1)로 나누면 모든 계수가 깔끔한 정수로 떨어집니다.'
+                    });
+                } else if (kind === 1) {
+                    // [유형 2] 다항함수의 정적분 기본 계산 (원시함수 계수가 모두 정수 -> 결과 100% 정수)
+                    const a = rInt(-2, 1);
+                    const b = a + rInt(1, 3);
+                    // 원시함수 F(x) = A x^3 + B x^2 + C x (A, B, C 모두 정수)
+                    const A = rNonZero(-3, 3);
+                    const B = rInt(-4, 4);
+                    const C = rInt(-5, 5);
+
+                    const terms = [
+                        { coeff: 3 * A, power: 2 },
+                        { coeff: 2 * B, power: 1 },
+                        { coeff: C, power: 0 }
+                    ];
+
+                    const evalF = (x) => A * Math.pow(x, 3) + B * Math.pow(x, 2) + C * x;
+                    const ans = evalF(b) - evalF(a);
+
+                    questions.push({
+                        type: 'definite',
+                        categoryLabel: '정적분 기본 계산',
+                        questionHTML: renderIntegralHTML(a, b, formatPolyHTML(terms)),
+                        expectedInt: ans,
+                        answerDisplay: String(ans),
+                        tip: `원시함수 F(x) = ${A}x³ + ${B}x² + ${C}x 에 위끝(${b})과 아래끝(${a})을 대입합니다.`
+                    });
+                } else if (kind === 2) {
+                    // [유형 3] 대칭구간 [-a, a] 우함수/기함수 정적분 (100% 정수)
+                    const a = rInt(1, 3);
+                    const odd5 = rNonZero(-8, 8);
+                    const odd3 = rNonZero(-9, 9);
+                    const odd1 = rNonZero(-9, 9);
+                    const even2 = rNonZero(-3, 3) * 3; // 3의 배수로 설정하여 2 * (even2/3) * a^3 이 정수 보장
+                    const even0 = rNonZero(-5, 5);
+
+                    const terms = [
+                        { coeff: odd5, power: 5 },
+                        { coeff: odd3, power: 3 },
+                        { coeff: even2, power: 2 },
+                        { coeff: odd1, power: 1 },
+                        { coeff: even0, power: 0 }
+                    ];
+
+                    const ans = 2 * ((even2 / 3) * Math.pow(a, 3) + even0 * a);
+                    questions.push({
+                        type: 'definite',
+                        categoryLabel: '⚡ 성질: 대칭구간 우·기함수',
+                        questionHTML: renderIntegralHTML(-a, a, formatPolyHTML(terms)),
+                        expectedInt: ans,
+                        answerDisplay: String(ans),
+                        tip: `[-${a}, ${a}] 대칭구간이므로 홀수 차수(기함수)는 소거하고 짝수 차수만 2∫₀^${a} 로 계산합니다.`
+                    });
+                } else if (kind === 3) {
+                    // [유형 4] 이차함수 1/6 넓이 공식 (결과가 항상 정수가 되도록 계수·구간 조율)
+                    const alpha = rInt(-3, 2);
+                    // diff = 3 이면 diff^3 = 27 (3의 배수) -> leadA를 2의 배수로 설정하면 -leadA * 27 / 6 이 무조건 정수!
+                    // diff = 2 이면 diff^3 = 8 -> leadA를 3의 배수로 설정하면 -leadA * 8 / 6 이 무조건 정수!
+                    const useDiff3 = rng() < 0.5;
+                    const diff = useDiff3 ? 3 : 2;
+                    const beta = alpha + diff;
+                    const leadA = useDiff3 ? rNonZero(-2, 2) * 2 : rNonZero(-2, 2) * 3;
+
+                    const terms = [
+                        { coeff: leadA, power: 2 },
+                        { coeff: -leadA * (alpha + beta), power: 1 },
+                        { coeff: leadA * alpha * beta, power: 0 }
+                    ];
+
+                    const ans = (-leadA * Math.pow(diff, 3)) / 6;
+                    questions.push({
+                        type: 'definite',
+                        categoryLabel: '⚡ 공식: 이차함수 1/6 공식',
+                        questionHTML: renderIntegralHTML(alpha, beta, formatPolyHTML(terms)),
+                        expectedInt: ans,
+                        answerDisplay: String(ans),
+                        tip: `두 근이 ${alpha}, ${beta}이므로 -a/6 · (${beta} - (${alpha}))³ = ${ans} 로 즉시 계산됩니다.`
+                    });
+                } else {
+                    // [유형 5] 위끝=아래끝(0) 또는 적분 구간 합치기 (100% 정수)
+                    if (rng() < 0.4) {
+                        const a = rNonZero(-9, 9);
+                        const terms = [
+                            { coeff: rNonZero(-7, 7), power: 3 },
+                            { coeff: rNonZero(-8, 8), power: 2 },
+                            { coeff: rNonZero(-9, 9), power: 0 }
+                        ];
+                        questions.push({
+                            type: 'definite',
+                            categoryLabel: '⚡ 성질: 위끝 = 아래끝',
+                            questionHTML: renderIntegralHTML(a, a, formatPolyHTML(terms)),
+                            expectedInt: 0,
+                            answerDisplay: '0',
+                            tip: `위끝과 아래끝이 모두 ${a}로 같으므로 정적분 값은 무조건 0입니다.`
+                        });
+                    } else {
+                        const a = rInt(-2, 1);
+                        const b = rInt(2, 5);
+                        const c = a + rInt(1, 3);
+                        const A = rNonZero(-3, 3);
+                        const B = rNonZero(-4, 4);
+                        const terms = [
+                            { coeff: 3 * A, power: 2 },
+                            { coeff: 2 * B, power: 1 }
+                        ];
+                        const polyHTML = formatPolyHTML(terms);
+                        const isPlus = rng() < 0.5;
+                        const qHTML = `<span class="math-expr">${renderIntegralHTML(a, b, polyHTML)} <span class="mx-2 font-bold">${isPlus ? '+' : '&minus;'}</span> ${isPlus ? renderIntegralHTML(b, c, polyHTML) : renderIntegralHTML(c, b, polyHTML)}</span>`;
+                        const ans = (A * Math.pow(c, 3) + B * Math.pow(c, 2)) - (A * Math.pow(a, 3) + B * Math.pow(a, 2));
+
+                        questions.push({
+                            type: 'definite',
+                            categoryLabel: '⚡ 성질: 적분 구간 합치기',
+                            questionHTML: qHTML,
+                            expectedInt: ans,
+                            answerDisplay: String(ans),
+                            tip: `구간을 연결하면 ∫_${a}^${c} 로 합쳐지므로 중간값 ${b}를 계산할 필요가 없습니다.`
+                        });
+                    }
+                }
+            }
+            return questions;
+        }
+
+        /* ==========================================================================
+           4. 1:1 매칭 대기열 관리 (매칭 시작 / 매칭 취소 / AI 스파링)
+           ========================================================================== */
+        let matchState = {
+            isSearching: false,
+            searchTimer: null,
+            searchSeconds: 0,
+            pollInterval: null,
+            isAiMode: false,
+            roomId: null,
+            role: 'p1', // 'p1' or 'p2'
+            seed: 0,
+            opponent: { nickname: '상대방', rating: 100 },
+            questions: [],
+            currentRound: 1,
+            myScore: 0,
+            oppScore: 0,
+            mySubmitted: false,
+            myAnswerRaw: null,
+            myIsCorrect: false,
+            oppSubmitted: false,
+            oppAnswerRaw: null,
+            oppIsCorrect: false,
+            firstSubmitter: null, // 'me' | 'opp'
+            urgentCountdown: 3.0,
+            urgentInterval: null,
+            roundPollInterval: null,
+            aiTimeout: null,
+            roundResolved: false,
+            history: [],
+            activeInputEl: null
+        };
+
+        async function startMatchmaking() {
+            saveNickname();
+            matchState.isSearching = true;
+            matchState.searchSeconds = 0;
+
+            document.getElementById('startMatchBtn').classList.add('hidden');
+            document.getElementById('cancelMatchBtn').classList.remove('hidden');
+            document.getElementById('matchingStatusBox').classList.remove('hidden');
+            document.getElementById('aiSparringBtn').classList.remove('hidden');
+            document.getElementById('nicknameInput').disabled = true;
+
+            matchState.searchTimer = setInterval(() => {
+                matchState.searchSeconds++;
+                document.getElementById('matchingText').textContent = `상대 플레이어를 찾는 중... (${matchState.searchSeconds}초)`;
+            }, 1000);
+
+            if (!GAS_WEB_APP_URL) {
+                document.getElementById('matchingText').textContent = 'Google Sheets DB 미연결 상태 · AI 스파링 또는 DB 설정을 이용하세요';
+                return;
+            }
+
+            const res = await apiCall({
+                action: 'joinQueue',
+                userId: userProfile.userId,
+                nickname: userProfile.nickname,
+                rating: userProfile.rating
+            });
+
+            if (!matchState.isSearching) return;
+
+            if (res.ok && res.status === 'MATCHED') {
+                onMatchFound(res.roomId, res.role, res.seed, res.opponent, false);
+            } else {
+                // 1.2초 간격으로 매칭 성사 여부 폴링
+                matchState.pollInterval = setInterval(async () => {
+                    if (!matchState.isSearching) return;
+                    const chk = await apiCall({
+                        action: 'checkMatch',
+                        userId: userProfile.userId
+                    });
+                    if (chk.ok && chk.status === 'MATCHED' && matchState.isSearching) {
+                        onMatchFound(chk.roomId, chk.role, chk.seed, chk.opponent, false);
+                    }
+                }, 1200);
+            }
+        }
+
+        async function cancelMatchmaking() {
+            matchState.isSearching = false;
+            clearInterval(matchState.searchTimer);
+            clearInterval(matchState.pollInterval);
+
+            document.getElementById('startMatchBtn').classList.remove('hidden');
+            document.getElementById('cancelMatchBtn').classList.add('hidden');
+            document.getElementById('matchingStatusBox').classList.add('hidden');
+            document.getElementById('aiSparringBtn').classList.add('hidden');
+            document.getElementById('nicknameInput').disabled = false;
+
+            if (GAS_WEB_APP_URL) {
+                await apiCall({ action: 'cancelQueue', userId: userProfile.userId });
+            }
+        }
+
+        // 즉시 AI 스파링 파트너와 1:1 대결 시작
+        function startAiPracticeMatch() {
+            const aiRating = Math.max(0, userProfile.rating + Math.floor(Math.random() * 41) - 20);
+            const seed = Math.floor(Math.random() * 1000000);
+            onMatchFound('AI_ROOM_' + Date.now(), 'p1', seed, {
+                userId: 'AI_BOT',
+                nickname: 'AI 적분봇 (스파링)',
+                rating: aiRating
+            }, true);
+        }
+
+        function onMatchFound(roomId, role, seed, opponent, isAi) {
+            matchState.isSearching = false;
+            clearInterval(matchState.searchTimer);
+            clearInterval(matchState.pollInterval);
+
+            matchState.isAiMode = isAi;
+            matchState.roomId = roomId;
+            matchState.role = role;
+            matchState.seed = seed;
+            matchState.opponent = {
+                nickname: opponent.nickname || '상대방',
+                rating: Math.max(0, Number(opponent.rating) || 100)
+            };
+            matchState.questions = generateMatchQuestions(seed);
+            matchState.currentRound = 1;
+            matchState.myScore = 0;
+            matchState.oppScore = 0;
+            matchState.history = [];
+
+            // UI 초기화 후 3-2-1 카운트다운 진입
+            document.getElementById('startMatchBtn').classList.remove('hidden');
+            document.getElementById('cancelMatchBtn').classList.add('hidden');
+            document.getElementById('matchingStatusBox').classList.add('hidden');
+            document.getElementById('aiSparringBtn').classList.add('hidden');
+            document.getElementById('nicknameInput').disabled = false;
+
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('countdownScreen').classList.remove('hidden');
+
+            document.getElementById('cdMyName').textContent = userProfile.nickname;
+            document.getElementById('cdMyRating').textContent = `${userProfile.rating} RP`;
+            document.getElementById('cdOppName').textContent = matchState.opponent.nickname;
+            document.getElementById('cdOppRating').textContent = `${matchState.opponent.rating} RP`;
+
+            let count = 3;
+            const numEl = document.getElementById('countdownNumber');
+            numEl.textContent = count;
+            playSound('tick');
+
+            const cdTimer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    numEl.textContent = count;
+                    playSound('tick');
+                } else {
+                    clearInterval(cdTimer);
+                    playSound('start');
+                    document.getElementById('countdownScreen').classList.add('hidden');
+                    document.getElementById('battleScreen').classList.remove('hidden');
+                    startRound(1);
+                }
+            }, 900);
+        }
+
+        /* ==========================================================================
+           5. 라운드 진행 및 3초 카운트다운 / 실시간 채점 엔진
+           ========================================================================== */
+        function startRound(roundNum) {
+            clearInterval(matchState.urgentInterval);
+            clearInterval(matchState.roundPollInterval);
+            clearTimeout(matchState.aiTimeout);
+
+            matchState.currentRound = roundNum;
+            matchState.mySubmitted = false;
+            matchState.myAnswerRaw = null;
+            matchState.myIsCorrect = false;
+            matchState.oppSubmitted = false;
+            matchState.oppAnswerRaw = null;
+            matchState.oppIsCorrect = false;
+            matchState.firstSubmitter = null;
+            matchState.urgentCountdown = 3.0;
+            matchState.roundResolved = false;
+
+            const q = matchState.questions[roundNum - 1];
+
+            // HUD 업데이트
+            document.getElementById('hudMyName').textContent = userProfile.nickname;
+            document.getElementById('hudOppName').textContent = matchState.opponent.nickname;
+            document.getElementById('hudMyScore').textContent = matchState.myScore;
+            document.getElementById('hudOppScore').textContent = matchState.oppScore;
+            document.getElementById('hudRound').textContent = roundNum;
+
+            document.getElementById('hudMyStatus').textContent = '풀이 중...';
+            document.getElementById('hudMyStatus').className = 'text-[11px] font-bold text-slate-400 mt-0.5';
+            document.getElementById('hudOppStatus').textContent = '풀이 중...';
+            document.getElementById('hudOppStatus').className = 'text-[11px] font-bold text-slate-400 mt-0.5';
+
+            document.getElementById('urgentTimerBox').classList.add('hidden');
+            document.getElementById('roundResultOverlay').classList.add('hidden');
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('submitBtn').textContent = '답안 제출하기 (Enter)';
+            document.getElementById('roundInstruction').innerHTML =
+                `<span class="text-slate-400">${q.type === 'indefinite' ? '각 항의 정수 계수를 모두 입력하세요 (0인 항은 0)' : '정답(정수)을 입력하고 제출하세요 (정답 여부 무관 제출 가능)'}</span>`;
+
+            document.getElementById('problemCategoryBadge').textContent = q.categoryLabel;
+            document.getElementById('mathQuestionContainer').innerHTML = q.questionHTML;
+
+            renderRoundInputs(q);
+
+            if (matchState.isAiMode) {
+                scheduleAiMove(q);
+            } else {
+                startOnlineRoundSync();
+            }
+        }
+
+        function renderRoundInputs(q) {
+            const container = document.getElementById('inputArea');
+            container.innerHTML = '';
+
+            if (q.type === 'definite') {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex items-center gap-2';
+                wrap.innerHTML = `
+                    <span class="font-math text-2xl font-bold text-slate-500">=</span>
+                    <input type="text" id="defAnswerInput" autocomplete="off" inputmode="numeric" placeholder="정수 입력"
+                        class="w-44 sm:w-52 text-center font-mono text-2xl font-black py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 border-2 border-indigo-400 focus:border-indigo-600 focus:outline-none transition" />
+                `;
+                container.appendChild(wrap);
+                const inp = document.getElementById('defAnswerInput');
+                inp.addEventListener('focus', () => matchState.activeInputEl = inp);
+                setTimeout(() => inp.focus(), 20);
+            } else {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-lg sm:text-xl font-bold';
+                const eq = document.createElement('span');
+                eq.className = 'font-math text-2xl text-slate-500 mr-1';
+                eq.textContent = '=';
+                wrap.appendChild(eq);
+
+                q.powers.forEach((pow, idx) => {
+                    if (idx > 0) {
+                        const plus = document.createElement('span');
+                        plus.className = 'text-slate-400 font-bold';
+                        plus.textContent = '+';
+                        wrap.appendChild(plus);
+                    }
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.autocomplete = 'off';
+                    inp.inputMode = 'numeric';
+                    inp.placeholder = '계수';
+                    inp.className = 'coeff-input w-16 sm:w-20 text-center font-mono text-lg sm:text-xl font-black py-2 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 focus:border-indigo-500 focus:outline-none transition';
+
+                    inp.addEventListener('focus', () => matchState.activeInputEl = inp);
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            const inputs = Array.from(document.querySelectorAll('.coeff-input'));
+                            if (idx < inputs.length - 1) {
+                                e.preventDefault();
+                                inputs[idx + 1].focus();
+                            }
+                        }
+                    });
+                    wrap.appendChild(inp);
+
+                    const varLabel = document.createElement('span');
+                    varLabel.className = 'math-expr text-xl sm:text-2xl';
+                    varLabel.innerHTML = pow > 1 ? `<span class="math-var">x</span><span class="math-sup">${pow}</span>` : `<span class="math-var">x</span>`;
+                    wrap.appendChild(varLabel);
+                });
+
+                const cSpan = document.createElement('span');
+                cSpan.className = 'math-expr text-xl sm:text-2xl text-indigo-500 font-bold ml-1';
+                cSpan.innerHTML = `+ <span class="math-var ml-1">C</span>`;
+                wrap.appendChild(cSpan);
+
+                container.appendChild(wrap);
+                const first = container.querySelector('.coeff-input');
+                if (first) setTimeout(() => first.focus(), 20);
+            }
+        }
+
+        // 정수 파싱 (빈칸이나 숫자 아님 -> null)
+        function parseStrictInt(str) {
+            if (str === null || str === undefined) return null;
+            const clean = String(str).replace(/\s+/g, '');
+            if (!/^-?\d+$/.test(clean)) return null;
+            return parseInt(clean, 10);
+        }
+
+        // 플레이어 답안 제출 (정답 여부와 관계없이 제출 가능!)
+        async function submitPlayerAnswer(e) {
+            if (e) e.preventDefault();
+            if (matchState.mySubmitted || matchState.roundResolved) return;
+
+            const q = matchState.questions[matchState.currentRound - 1];
+            let isCorrect = false;
+            let rawDisplay = '';
+
+            if (q.type === 'definite') {
+                const inp = document.getElementById('defAnswerInput');
+                const valStr = inp.value.trim();
+                const parsed = parseStrictInt(valStr);
+                rawDisplay = valStr === '' ? '(공백 제출)' : valStr;
+                isCorrect = (parsed !== null && parsed === q.expectedInt);
+            } else {
+                const inputs = Array.from(document.querySelectorAll('.coeff-input'));
+                const vals = inputs.map(i => i.value.trim());
+                rawDisplay = vals.map((v, idx) => `${v === '' ? '?' : v}x^${q.powers[idx]}`).join(' + ') + ' + C';
+                isCorrect = vals.every((v, idx) => {
+                    const p = parseStrictInt(v);
+                    return p !== null && p === q.expectedInts[idx];
+                });
+            }
+
+            matchState.mySubmitted = true;
+            matchState.myAnswerRaw = rawDisplay;
+            matchState.myIsCorrect = isCorrect;
+            if (!matchState.firstSubmitter) {
+                matchState.firstSubmitter = 'me';
+            }
+
+            playSound('submit');
+
+            // 입력창 잠금
+            document.querySelectorAll('#inputArea input').forEach(i => i.disabled = true);
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('submitBtn').textContent = '제출 완료! 상대방 대기 중...';
+            document.getElementById('hudMyStatus').textContent = '제출 완료 ✔';
+            document.getElementById('hudMyStatus').className = 'text-[11px] font-black text-indigo-500 mt-0.5';
+
+            // 온라인 모드면 서버 전송
+            if (!matchState.isAiMode) {
+                await apiCall({
+                    action: 'submitAnswer',
+                    roomId: matchState.roomId,
+                    round: matchState.currentRound,
+                    role: matchState.role,
+                    answer: rawDisplay,
+                    isCorrect: isCorrect
+                });
+            }
+
+            checkRoundTrigger();
+        }
+
+        // AI 스파링 봇 행동 시뮬레이션
+        function scheduleAiMove(q) {
+            const thinkMs = 2400 + Math.random() * 4200; // 2.4초 ~ 6.6초 사이 응답
+            matchState.aiTimeout = setTimeout(() => {
+                if (matchState.roundResolved || matchState.oppSubmitted) return;
+
+                const aiCorrect = Math.random() < 0.72; // AI 정답률 72%
+                let aiAns = '';
+                if (q.type === 'definite') {
+                    aiAns = aiCorrect ? String(q.expectedInt) : String(q.expectedInt + (Math.random() < 0.5 ? 2 : -3));
+                } else {
+                    aiAns = aiCorrect ? q.answerDisplay : '오답 수식';
+                }
+
+                matchState.oppSubmitted = true;
+                matchState.oppAnswerRaw = aiAns;
+                matchState.oppIsCorrect = aiCorrect;
+                if (!matchState.firstSubmitter) {
+                    matchState.firstSubmitter = 'opp';
+                }
+
+                document.getElementById('hudOppStatus').textContent = '제출 완료 ✔';
+                document.getElementById('hudOppStatus').className = 'text-[11px] font-black text-rose-500 mt-0.5';
+
+                checkRoundTrigger();
+            }, thinkMs);
+        }
+
+        // 온라인 실시간 방 상태 폴링
+        function startOnlineRoundSync() {
+            const oppRole = matchState.role === 'p1' ? 'p2' : 'p1';
+            matchState.roundPollInterval = setInterval(async () => {
+                if (matchState.roundResolved) return;
+                const res = await apiCall({
+                    action: 'getRoomState',
+                    roomId: matchState.roomId,
+                    round: matchState.currentRound
+                });
+                if (!res.ok || !res.roundData || matchState.roundResolved) return;
+
+                const myData = res.roundData[matchState.role];
+                const oppData = res.roundData[oppRole];
+
+                if (oppData && !matchState.oppSubmitted) {
+                    matchState.oppSubmitted = true;
+                    matchState.oppAnswerRaw = oppData.answer;
+                    matchState.oppIsCorrect = Boolean(oppData.isCorrect);
+
+                    if (!matchState.firstSubmitter) {
+                        matchState.firstSubmitter = 'opp';
+                    } else if (myData && oppData.submittedAt < myData.submittedAt) {
+                        matchState.firstSubmitter = 'opp';
+                    }
+
+                    document.getElementById('hudOppStatus').textContent = '제출 완료 ✔';
+                    document.getElementById('hudOppStatus').className = 'text-[11px] font-black text-rose-500 mt-0.5';
+                    checkRoundTrigger();
+                }
+            }, 800);
+        }
+
+        // 한 명이 제출했을 때 3초 카운트다운 시작 또는 둘 다 제출 시 즉시 채점
+        function checkRoundTrigger() {
+            if (matchState.roundResolved) return;
+
+            // 둘 다 제출 완료 -> 즉시 채점!
+            if (matchState.mySubmitted && matchState.oppSubmitted) {
+                resolveCurrentRound(false);
+                return;
+            }
+
+            // 한 명만 제출한 상태 -> 3초 카운트다운 시작
+            if ((matchState.mySubmitted || matchState.oppSubmitted) && !matchState.urgentInterval) {
+                matchState.urgentCountdown = 3.0;
+                const box = document.getElementById('urgentTimerBox');
+                const valEl = document.getElementById('urgentTimerVal');
+                box.classList.remove('hidden');
+                valEl.textContent = '3.0';
+
+                if (matchState.oppSubmitted && !matchState.mySubmitted) {
+                    document.getElementById('roundInstruction').innerHTML =
+                        `<span class="text-rose-500 font-black">⚠️ 상대방이 먼저 제출했습니다! 3초 안에 제출하지 않으면 -10점!</span>`;
+                } else {
+                    document.getElementById('roundInstruction').innerHTML =
+                        `<span class="text-indigo-500 font-black">⚡ 선제출 완료! 상대방에게 3초 카운트다운이 적용됩니다!</span>`;
+                }
+
+                matchState.urgentInterval = setInterval(() => {
+                    matchState.urgentCountdown = Math.max(0, +(matchState.urgentCountdown - 0.1).toFixed(1));
+                    valEl.textContent = matchState.urgentCountdown.toFixed(1);
+
+                    if (matchState.urgentCountdown <= 0) {
+                        clearInterval(matchState.urgentInterval);
+                        matchState.urgentInterval = null;
+                        // 3초 초과 미제출 처리
+                        resolveCurrentRound(true);
+                    }
+                }, 100);
+            }
+        }
+
+        /* ==========================================================================
+           6. 핵심 채점 매트릭스 적용 (사용자 명세 100% 반영)
+           ========================================================================== */
+        function resolveCurrentRound(isTimeout) {
+            if (matchState.roundResolved) return;
+            matchState.roundResolved = true;
+
+            clearInterval(matchState.urgentInterval);
+            matchState.urgentInterval = null;
+            clearInterval(matchState.roundPollInterval);
+            clearTimeout(matchState.aiTimeout);
+
+            document.getElementById('urgentTimerBox').classList.add('hidden');
+            document.querySelectorAll('#inputArea input').forEach(i => i.disabled = true);
+            document.getElementById('submitBtn').disabled = true;
+
+            const q = matchState.questions[matchState.currentRound - 1];
+            let myDelta = 0, oppDelta = 0;
+            let myReason = '', oppReason = '';
+            let headline = '';
+
+            // 케이스 1: 상대가 3초 안에 미제출 (나만 제출함)
+            if (matchState.mySubmitted && !matchState.oppSubmitted) {
+                oppDelta = -10;
+                oppReason = '3초 초과 미제출 (-10점)';
+                matchState.oppAnswerRaw = '미제출 (시간초과)';
+
+                if (matchState.myIsCorrect) {
+                    myDelta = 7; // 정답 +5 + 스피드 +2
+                    myReason = '선제출 정답 (+5 + 스피드 2점)';
+                    headline = '상대 미제출! 선제출 정답 +7점 획득!';
+                } else {
+                    myDelta = 0;
+                    myReason = '선제출 오답 (0점)';
+                    headline = '상대 미제출 (-10점) / 내 답안 오답 (0점)';
+                }
+            }
+            // 케이스 2: 내가 3초 안에 미제출 (상대만 제출함)
+            else if (!matchState.mySubmitted && matchState.oppSubmitted) {
+                myDelta = -10;
+                myReason = '3초 초과 미제출 (-10점)';
+                matchState.myAnswerRaw = '미제출 (시간초과)';
+
+                if (matchState.oppIsCorrect) {
+                    oppDelta = 7;
+                    oppReason = '선제출 정답 (+5 + 스피드 2점)';
+                    headline = '시간 초과 미제출 (-10점) · 상대 +7점';
+                } else {
+                    oppDelta = 0;
+                    oppReason = '선제출 오답 (0점)';
+                    headline = '시간 초과 미제출 (-10점) · 상대 오답';
+                }
+            }
+            // 케이스 3: 둘 다 3초 내에 답안을 제출한 경우
+            else {
+                const meFirst = (matchState.firstSubmitter === 'me');
+                const myOk = matchState.myIsCorrect;
+                const oppOk = matchState.oppIsCorrect;
+
+                if (myOk && oppOk) {
+                    // 둘 다 정답: 먼저 제출한 사람 +5 + 스피드 2점, 늦게 낸 사람 0점
+                    if (meFirst) {
+                        myDelta = 7; myReason = '선제출 정답 (+5 + 스피드 2점)';
+                        oppDelta = 0; oppReason = '후제출 정답 (0점)';
+                        headline = '⚡ 스피드 승리! +7점 획득!';
+                    } else {
+                        myDelta = 0; myReason = '후제출 정답 (0점)';
+                        oppDelta = 7; oppReason = '선제출 정답 (+5 + 스피드 2점)';
+                        headline = '아쉽습니다! 상대가 먼저 정답 (+7점)';
+                    }
+                } else if (!myOk && !oppOk) {
+                    // 모두가 오답: 둘 다 감점 -5점
+                    myDelta = -5; myReason = '동반 오답 감점 (-5점)';
+                    oppDelta = -5; oppReason = '동반 오답 감점 (-5점)';
+                    headline = '💥 양쪽 모두 오답! 둘 다 -5점 감점';
+                } else if (meFirst && !myOk && oppOk) {
+                    // 먼저 낸 나: 오답 / 늦게 낸 상대: 정답 -> 상대 +5 + 평정심 5점
+                    myDelta = 0; myReason = '선제출 오답 (0점)';
+                    oppDelta = 10; oppReason = '정답(+5) + 평정심(+5점)';
+                    headline = '상대방 평정심 보너스 +10점 획득!';
+                } else if (!meFirst && !oppOk && myOk) {
+                    // 먼저 낸 상대: 오답 / 늦게 낸 나: 정답 -> 나 +5 + 평정심 5점
+                    myDelta = 10; myReason = '정답(+5) + 평정심(+5점)';
+                    oppDelta = 0; oppReason = '선제출 오답 (0점)';
+                    headline = '🛡️ 역전! 정답(+5) + 평정심(+5) = +10점!';
+                } else if (meFirst && myOk && !oppOk) {
+                    // 먼저 낸 나: 정답 / 늦게 낸 상대: 오답 -> 나 +5 + 독점 5점
+                    myDelta = 10; myReason = '정답(+5) + 독점(+5점)';
+                    oppDelta = 0; oppReason = '후제출 오답 (0점)';
+                    headline = '👑 완벽 독점! 정답(+5) + 독점(+5) = +10점!';
+                } else if (!meFirst && oppOk && !myOk) {
+                    // 먼저 낸 상대: 정답 / 늦게 낸 나: 오답 -> 상대 +5 + 독점 5점
+                    myDelta = 0; myReason = '후제출 오답 (0점)';
+                    oppDelta = 10; oppReason = '정답(+5) + 독점(+5점)';
+                    headline = '상대방 독점 보너스 +10점 획득!';
+                }
+            }
+
+            matchState.myScore += myDelta;
+            matchState.oppScore += oppDelta;
+
+            document.getElementById('hudMyScore').textContent = matchState.myScore;
+            document.getElementById('hudOppScore').textContent = matchState.oppScore;
+
+            // 히스토리 저장
+            matchState.history.push({
+                round: matchState.currentRound,
+                categoryLabel: q.categoryLabel,
+                questionHTML: q.questionHTML,
+                correctAnswer: q.answerDisplay,
+                myAnswer: matchState.myAnswerRaw,
+                myDelta,
+                myReason,
+                oppAnswer: matchState.oppAnswerRaw,
+                oppDelta,
+                oppReason,
+                tip: q.tip
+            });
+
+            // 라운드 결과 오버레이 표시
+            document.getElementById('rrBadge').textContent = `ROUND ${matchState.currentRound} 결과`;
+            document.getElementById('rrHeadline').textContent = headline;
+            document.getElementById('rrCorrectAns').textContent = q.answerDisplay;
+
+            const fmtDelta = (d) => (d > 0 ? `+${d}점` : `${d}점`);
+            document.getElementById('rrMyDetail').textContent = `${matchState.myAnswerRaw} (${fmtDelta(myDelta)})`;
+            document.getElementById('rrMyReason').textContent = myReason;
+            document.getElementById('rrOppDetail').textContent = `${matchState.oppAnswerRaw} (${fmtDelta(oppDelta)})`;
+            document.getElementById('rrOppReason').textContent = oppReason;
+
+            document.getElementById('roundResultOverlay').classList.remove('hidden');
+
+            // 2.6초 후 다음 라운드 또는 최종 결과 화면 이동
+            setTimeout(() => {
+                if (matchState.currentRound < TOTAL_ROUNDS) {
+                    startRound(matchState.currentRound + 1);
+                } else {
+                    finishEntireMatch();
+                }
+            }, 2600);
+        }
+
+        /* ==========================================================================
+           7. 10라운드 종료 후 승패 판정 및 레이팅(+10 / -10, 음수 불가) 정산
+           ========================================================================== */
+        async function finishEntireMatch() {
+            playSound('win');
+            document.getElementById('battleScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            const myS = matchState.myScore;
+            const oppS = matchState.oppScore;
+
+            let outcome = 'DRAW'; // 'WIN' | 'LOSE' | 'DRAW'
+            let myRatingDelta = 0;
+            let oppRatingDelta = 0;
+            let winnerRole = 'draw';
+
+            if (myS > oppS) {
+                outcome = 'WIN';
+                myRatingDelta = 10;
+                oppRatingDelta = -10;
+                winnerRole = matchState.role;
+            } else if (myS < oppS) {
+                outcome = 'LOSE';
+                myRatingDelta = -10;
+                oppRatingDelta = 10;
+                winnerRole = matchState.role === 'p1' ? 'p2' : 'p1';
+            }
+
+            const myOldRating = Math.max(0, userProfile.rating);
+            const oppOldRating = Math.max(0, matchState.opponent.rating);
+
+            // 음수가 될 수 없도록 Math.max(0, ...) 적용
+            let myNewRating = Math.max(0, myOldRating + myRatingDelta);
+            let oppNewRating = Math.max(0, oppOldRating + oppRatingDelta);
+
+            // 온라인 모드일 경우 Google Sheets DB에 레이팅 정산 반영
+            if (!matchState.isAiMode && GAS_WEB_APP_URL) {
+                const res = await apiCall({
+                    action: 'finishMatch',
+                    roomId: matchState.roomId,
+                    winnerRole: winnerRole
+                });
+                if (res.ok && res.p1 && res.p2) {
+                    const meObj = matchState.role === 'p1' ? res.p1 : res.p2;
+                    const opObj = matchState.role === 'p1' ? res.p2 : res.p1;
+                    myNewRating = Math.max(0, meObj.newRating);
+                    oppNewRating = Math.max(0, opObj.newRating);
+                }
+            }
+
+            userProfile.rating = myNewRating;
+            updateRatingUI();
+
+            // 결과 배너 UI 세팅
+            const badgeEl = document.getElementById('finalOutcomeBadge');
+            const titleEl = document.getElementById('finalOutcomeTitle');
+            if (outcome === 'WIN') {
+                badgeEl.textContent = '🏆 VICTORY · 최종 승리!';
+                badgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black bg-gradient-to-r from-indigo-600 to-cyan-500 text-white shadow';
+                titleEl.textContent = `${matchState.opponent.nickname}님을 꺾고 승리했습니다!`;
+            } else if (outcome === 'LOSE') {
+                badgeEl.textContent = '💔 DEFEAT · 패배';
+                badgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black bg-rose-600 text-white shadow';
+                titleEl.textContent = `아쉽게 패배했습니다. 다음 대결에서 설욕하세요!`;
+            } else {
+                badgeEl.textContent = '🤝 DRAW · 무승부';
+                badgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black bg-slate-600 text-white shadow';
+                titleEl.textContent = '동점으로 우열을 가리지 못했습니다!';
+            }
+
+            // 내 레이팅 변화 표시
+            const actualMyDelta = myNewRating - myOldRating;
+            const actualOppDelta = oppNewRating - oppOldRating;
+
+            document.getElementById('finMyName').textContent = userProfile.nickname;
+            document.getElementById('finMyScore').textContent = myS;
+            document.getElementById('finMyOldRating').textContent = `${myOldRating} RP`;
+            document.getElementById('finMyNewRating').textContent = `${myNewRating} RP`;
+            const myDeltaEl = document.getElementById('finMyDelta');
+            myDeltaEl.textContent = actualMyDelta >= 0 ? `+${actualMyDelta}` : `${actualMyDelta}`;
+            myDeltaEl.className = actualMyDelta > 0
+                ? 'px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-500'
+                : (actualMyDelta < 0 ? 'px-2 py-0.5 rounded text-xs bg-rose-500/20 text-rose-500' : 'px-2 py-0.5 rounded text-xs bg-slate-500/20 text-slate-400');
+
+            // 상대 레이팅 변화 표시
+            document.getElementById('finOppName').textContent = matchState.opponent.nickname;
+            document.getElementById('finOppScore').textContent = oppS;
+            document.getElementById('finOppOldRating').textContent = `${oppOldRating} RP`;
+            document.getElementById('finOppNewRating').textContent = `${oppNewRating} RP`;
+            const oppDeltaEl = document.getElementById('finOppDelta');
+            oppDeltaEl.textContent = actualOppDelta >= 0 ? `+${actualOppDelta}` : `${actualOppDelta}`;
+            oppDeltaEl.className = actualOppDelta > 0
+                ? 'px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-500'
+                : (actualOppDelta < 0 ? 'px-2 py-0.5 rounded text-xs bg-rose-500/20 text-rose-500' : 'px-2 py-0.5 rounded text-xs bg-slate-500/20 text-slate-400');
+
+            // 라운드 복습 노트 렌더링
+            const listEl = document.getElementById('matchReviewList');
+            listEl.innerHTML = matchState.history.map(item => `
+                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-black text-indigo-500">ROUND ${item.round} · ${item.categoryLabel}</span>
+                        <span class="font-mono font-bold ${item.myDelta > 0 ? 'text-emerald-500' : (item.myDelta < 0 ? 'text-rose-500' : 'text-slate-400')}">
+                            내 점수: ${item.myDelta > 0 ? '+' + item.myDelta : item.myDelta}점
+                        </span>
+                    </div>
+                    <div class="text-base sm:text-lg py-1 overflow-x-auto">${item.questionHTML}</div>
+                    <div class="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
+                        <span>정답: <strong class="font-mono text-indigo-500">${item.correctAnswer}</strong></span>
+                        <span>내 제출: <strong>${item.myAnswer}</strong></span>
+                        <span>상대 제출: <strong>${item.oppAnswer}</strong></span>
+                    </div>
+                    <div class="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 rounded-lg px-2.5 py-1.5">
+                        💡 ${item.tip}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function returnToLobby() {
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('battleScreen').classList.add('hidden');
+            document.getElementById('countdownScreen').classList.add('hidden');
+            document.getElementById('lobbyScreen').classList.remove('hidden');
+            updateRatingUI();
+        }
+
+        function confirmReturnLobby() {
+            if (!document.getElementById('battleScreen').classList.contains('hidden')) {
+                return; // 배틀 중 실수로 로비 이동 방지
+            }
+            if (matchState.isSearching) {
+                cancelMatchmaking();
+            }
+            returnToLobby();
+        }
+
+        /* ==========================================================================
+           8. 가상 키패드 제어
+           ========================================================================== */
+        function keypadInput(char) {
+            const target = matchState.activeInputEl || document.querySelector('#inputArea input:not(:disabled)');
+            if (!target || target.disabled) return;
+            target.focus();
+            target.value += char;
+        }
+
+        function keypadBackspace() {
+            const target = matchState.activeInputEl || document.querySelector('#inputArea input:not(:disabled)');
+            if (!target || target.disabled) return;
+            target.focus();
+            target.value = target.value.slice(0, -1);
+        }
+    </script>
+</body>
+</html>
